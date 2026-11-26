@@ -1,0 +1,6 @@
+{
+  "name": "PhytoScan — Multi-Dataset Plant Disease Detection & Grad-CAM++",
+  "description": "Automated plant leaf disease detection using ResNet50 trained across 6 multi-domain pathology datasets (PlantVillage, New Plant Diseases, PlantDoc, PlantWild, PlantSeg, and Crop Field Extensions) with Contrastive Grad-CAM++ and LayerCAM explainability.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

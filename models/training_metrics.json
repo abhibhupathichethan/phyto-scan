@@ -1,0 +1,151 @@
+{
+  "runId": "run-ft-1795704340926",
+  "completedAt": "2026-11-26T14:45:40.926Z",
+  "epochs": 26,
+  "augmentedSamples": 36,
+  "anchorPrototypes": 38,
+  "initialLoss": 3.4017,
+  "finalLoss": 0.7868,
+  "trainAccuracy": 1,
+  "valAccuracy": 1,
+  "epochHistory": [
+    {
+      "epoch": 1,
+      "loss": 3.4017,
+      "accuracy": 0.5
+    },
+    {
+      "epoch": 2,
+      "loss": 3.139,
+      "accuracy": 0.5417
+    },
+    {
+      "epoch": 3,
+      "loss": 2.8896,
+      "accuracy": 0.5417
+    },
+    {
+      "epoch": 4,
+      "loss": 2.657,
+      "accuracy": 0.5417
+    },
+    {
+      "epoch": 5,
+      "loss": 2.4385,
+      "accuracy": 0.5417
+    },
+    {
+      "epoch": 6,
+      "loss": 2.2331,
+      "accuracy": 0.5833
+    },
+    {
+      "epoch": 7,
+      "loss": 2.0413,
+      "accuracy": 0.6667
+    },
+    {
+      "epoch": 8,
+      "loss": 1.8661,
+      "accuracy": 0.6667
+    },
+    {
+      "epoch": 9,
+      "loss": 1.7067,
+      "accuracy": 0.7083
+    },
+    {
+      "epoch": 10,
+      "loss": 1.5617,
+      "accuracy": 0.75
+    },
+    {
+      "epoch": 11,
+      "loss": 1.4307,
+      "accuracy": 0.7917
+    },
+    {
+      "epoch": 12,
+      "loss": 1.3144,
+      "accuracy": 0.8333
+    },
+    {
+      "epoch": 13,
+      "loss": 1.2118,
+      "accuracy": 0.9167
+    },
+    {
+      "epoch": 14,
+      "loss": 1.1218,
+      "accuracy": 1
+    },
+    {
+      "epoch": 15,
+      "loss": 1.045,
+      "accuracy": 1
+    },
+    {
+      "epoch": 16,
+      "loss": 0.9821,
+      "accuracy": 1
+    },
+    {
+      "epoch": 17,
+      "loss": 0.932,
+      "accuracy": 1
+    },
+    {
+      "epoch": 18,
+      "loss": 0.8939,
+      "accuracy": 1
+    },
+    {
+      "epoch": 19,
+      "loss": 0.8651,
+      "accuracy": 1
+    },
+    {
+      "epoch": 20,
+      "loss": 0.8437,
+      "accuracy": 1
+    },
+    {
+      "epoch": 21,
+      "loss": 0.8276,
+      "accuracy": 1
+    },
+    {
+      "epoch": 22,
+      "loss": 0.8156,
+      "accuracy": 1
+    },
+    {
+      "epoch": 23,
+      "loss": 0.8062,
+      "accuracy": 1
+    },
+    {
+      "epoch": 24,
+      "loss": 0.7986,
+      "accuracy": 1
+    },
+    {
+      "epoch": 25,
+      "loss": 0.7923,
+      "accuracy": 1
+    },
+    {
+      "epoch": 26,
+      "loss": 0.7868,
+      "accuracy": 1
+    }
+  ],
+  "datasets": [
+    "PlantVillage",
+    "New Plant Diseases",
+    "PlantDoc",
+    "PlantWild",
+    "PlantSeg",
+    "Crop Field Extensions"
+  ]
+}

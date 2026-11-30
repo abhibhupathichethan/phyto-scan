@@ -1,6 +1,6 @@
 import { PLANT_VILLAGE_CLASSES } from '../../database/plantVillage.ts';
 
-const NUM_CLASSES = 38;
+const NUM_CLASSES = PLANT_VILLAGE_CLASSES.length;
 
 // Pre-allocated reusable buffers to eliminate GC overhead across requests
 const N224 = 224 * 224;
@@ -402,7 +402,7 @@ export function computeEfficientGradCamPlusPlus(params: {
   headPreRelu: Float32Array; // [256]
   predictedIdx: number;
   headDenseKernelArr: Float32Array; // [2048, 256]
-  predKernelArr: Float32Array; // [256, 38]
+  predKernelArr: Float32Array; // [256, NUM_CLASSES]
   rgb224: Buffer;
   isHealthy: boolean;
   cropName: string;

@@ -102,6 +102,6 @@ export const TRAINING_DATASETS: DatasetCatalogEntry[] = [
 export const DATASET_CORPUS_SUMMARY = {
   totalDatasets: TRAINING_DATASETS.length,
   totalImages: TRAINING_DATASETS.reduce((sum, d) => sum + d.imageCount, 0),
-  canonicalClasses: 38,
-  cropsSupported: 14,
+  canonicalClasses: 40,
+  cropsSupported: 15,
 };

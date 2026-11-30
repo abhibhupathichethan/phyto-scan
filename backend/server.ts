@@ -30,7 +30,7 @@ export async function startBackendServer(): Promise<void> {
   loadResNet50Model()
     .then(() => {
       modelStatus.weightsLoaded = true;
-      console.log('[ResNet50] 38-class model loaded and ready.');
+      console.log('[ResNet50] 40-class model loaded and ready.');
     })
     .catch((err: unknown) => {
       modelStatus.weightsError =

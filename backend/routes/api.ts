@@ -108,30 +108,42 @@ function isCookieCsrfSafe(req: Request): boolean {
   return false;
 }
 
-function setSessionCookie(res: Response, token: string): void {
-  const cookieStr = [
+function isHttpsRequest(req: Request): boolean {
+  const proto = req.headers['x-forwarded-proto'];
+  if (typeof proto === 'string' && proto.split(',')[0].trim() === 'https') {
+    return true;
+  }
+  return Boolean(req.secure);
+}
+
+function setSessionCookie(req: Request, res: Response, token: string): void {
+  const attrs = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
     'Path=/',
     `Max-Age=${SESSION_MAX_AGE_SECONDS}`,
     'HttpOnly',
-    'Secure',
-    'SameSite=None',
-    'Partitioned',
-  ].join('; ');
-  res.setHeader('Set-Cookie', cookieStr);
+  ];
+  if (isHttpsRequest(req)) {
+    attrs.push('Secure', 'SameSite=None', 'Partitioned');
+  } else {
+    attrs.push('SameSite=Lax');
+  }
+  res.setHeader('Set-Cookie', attrs.join('; '));
 }
 
-function clearSessionCookie(res: Response): void {
-  const cookieStr = [
+function clearSessionCookie(req: Request, res: Response): void {
+  const attrs = [
     `${SESSION_COOKIE_NAME}=`,
     'Path=/',
     'Max-Age=0',
     'HttpOnly',
-    'Secure',
-    'SameSite=None',
-    'Partitioned',
-  ].join('; ');
-  res.setHeader('Set-Cookie', cookieStr);
+  ];
+  if (isHttpsRequest(req)) {
+    attrs.push('Secure', 'SameSite=None', 'Partitioned');
+  } else {
+    attrs.push('SameSite=Lax');
+  }
+  res.setHeader('Set-Cookie', attrs.join('; '));
 }
 
 function requireAuth(
@@ -221,7 +233,7 @@ export function createApiRouter(modelStatus: ModelStatusState) {
       }
       const user = createUser({ name, email, password });
       const session = createSession(user.id);
-      setSessionCookie(res, session.token);
+      setSessionCookie(req, res, session.token);
       return res.status(201).json({ user, token: session.token });
     } catch (err: unknown) {
       const msg =
@@ -246,7 +258,7 @@ export function createApiRouter(modelStatus: ModelStatusState) {
           .json({ error: 'Invalid email or password.' });
       }
       const session = createSession(user.id);
-      setSessionCookie(res, session.token);
+      setSessionCookie(req, res, session.token);
       return res.json({ user, token: session.token });
     } catch (err: unknown) {
       const msg =
@@ -260,7 +272,7 @@ export function createApiRouter(modelStatus: ModelStatusState) {
     if (token) {
       deleteSessionByToken(token);
     }
-    clearSessionCookie(res);
+    clearSessionCookie(req, res);
     return res.json({ ok: true });
   });
 
@@ -271,7 +283,7 @@ export function createApiRouter(modelStatus: ModelStatusState) {
     }
     const user = getUserBySessionToken(token);
     if (!user) {
-      clearSessionCookie(res);
+      clearSessionCookie(req, res);
       return res.status(401).json({ error: 'Session expired.' });
     }
     return res.json({ user, token });

@@ -16,8 +16,11 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const frontendAssets = path.resolve(__dirname, 'frontend/assets');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const frontendAssets = path.resolve(
+            import.meta.dirname,
+            'frontend/assets'
+          );
           const distFrontendAssets = path.resolve(distDir, 'frontend/assets');
           if (fs.existsSync(distDir) && fs.existsSync(frontendAssets)) {
             fs.cpSync(frontendAssets, distFrontendAssets, {
@@ -30,7 +33,7 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

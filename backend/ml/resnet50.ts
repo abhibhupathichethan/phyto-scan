@@ -56,6 +56,8 @@ export interface ResNet50ModelWeights {
   baseHeadDenseBiasArr: Float32Array;
   basePredKernelArr: Float32Array;
   basePredBiasArr: Float32Array;
+  basePredKernel38Arr: Float32Array;
+  basePredBias38Arr: Float32Array;
   usingFineTunedHead: boolean;
 }
 
@@ -82,7 +84,8 @@ export interface ResNetPredictionOutput {
 }
 
 const BN_EPSILON = 1.001e-5;
-const NUM_CLASSES = 38;
+const BASE_NUM_CLASSES = 38;
+const NUM_CLASSES = PLANT_VILLAGE_CLASSES.length;
 const WEIGHTS_URL =
   'https://raw.githubusercontent.com/Ishaaq09/Automated_plant_disease_detection_using_Deep_Learning_and_Transfer_Learning/main/resnet_weights.npz';
 
@@ -246,6 +249,25 @@ async function ensureWeightsFile(weightsPath: string): Promise<void> {
   console.log('[ResNet50] Weights downloaded to', weightsPath);
 }
 
+function expandBasePredHead(
+  baseKernel38: Float32Array,
+  baseBias38: Float32Array
+): { kernel: Float32Array; bias: Float32Array } {
+  const kernel = new Float32Array(256 * NUM_CLASSES);
+  const bias = new Float32Array(NUM_CLASSES);
+  for (let r = 0; r < 256; r++) {
+    const srcOff = r * BASE_NUM_CLASSES;
+    const dstOff = r * NUM_CLASSES;
+    for (let c = 0; c < BASE_NUM_CLASSES; c++) {
+      kernel[dstOff + c] = baseKernel38[srcOff + c];
+    }
+  }
+  for (let c = 0; c < BASE_NUM_CLASSES; c++) {
+    bias[c] = baseBias38[c];
+  }
+  return { kernel, bias };
+}
+
 function readFineTunedHeadFromDisk(): {
   hdKernel: Float32Array;
   hdBias: Float32Array;
@@ -255,7 +277,8 @@ function readFineTunedHeadFromDisk(): {
   const ftPath = path.resolve(process.cwd(), 'models/resnet_head_finetuned.bin');
   if (!fs.existsSync(ftPath)) return null;
   const ftBuf = fs.readFileSync(ftPath);
-  const expectedBytes = (2048 * 256 + 256 + 256 * 38 + 38) * 4;
+  const expectedBytes =
+    (2048 * 256 + 256 + 256 * NUM_CLASSES + NUM_CLASSES) * 4;
   if (ftBuf.byteLength !== expectedBytes) return null;
 
   const aligned = new Uint8Array(ftBuf.byteLength);
@@ -266,9 +289,9 @@ function readFineTunedHeadFromDisk(): {
   off += 2048 * 256;
   const hdBias = f32.slice(off, off + 256);
   off += 256;
-  const predKernel = f32.slice(off, off + 256 * 38);
-  off += 256 * 38;
-  const predBias = f32.slice(off, off + 38);
+  const predKernel = f32.slice(off, off + 256 * NUM_CLASSES);
+  off += 256 * NUM_CLASSES;
+  const predBias = f32.slice(off, off + NUM_CLASSES);
   return { hdKernel, hdBias, predKernel, predBias };
 }
 
@@ -318,13 +341,14 @@ export async function loadResNet50Model(): Promise<ResNet50ModelWeights> {
 
       const baseHdKernel = arrays[idx++].data;
       const baseHdBias = arrays[idx++].data;
-      const basePredKernel = arrays[idx++].data;
-      const basePredBias = arrays[idx++].data;
+      const basePredKernel38 = arrays[idx++].data;
+      const basePredBias38 = arrays[idx++].data;
+      const expandedBase = expandBasePredHead(basePredKernel38, basePredBias38);
 
       let hdKernelData = baseHdKernel;
       let hdBiasData = baseHdBias;
-      let predKernelData = basePredKernel;
-      let predBiasData = basePredBias;
+      let predKernelData = expandedBase.kernel;
+      let predBiasData = expandedBase.bias;
       let usingFineTunedHead = false;
 
       const ft = readFineTunedHeadFromDisk();
@@ -334,7 +358,9 @@ export async function loadResNet50Model(): Promise<ResNet50ModelWeights> {
         predKernelData = ft.predKernel;
         predBiasData = ft.predBias;
         usingFineTunedHead = true;
-        console.log('[ResNet50] Loaded multi-dataset fine-tuned classifier head.');
+        console.log(
+          `[ResNet50] Loaded multi-dataset fine-tuned ${NUM_CLASSES}-class classifier head.`
+        );
       }
 
       return {
@@ -343,7 +369,7 @@ export async function loadResNet50Model(): Promise<ResNet50ModelWeights> {
         stages,
         headDenseKernel: tf.tensor2d(hdKernelData, [2048, 256]),
         headDenseBias: tf.tensor1d(hdBiasData),
-        predKernel: tf.tensor2d(predKernelData, [256, 38]),
+        predKernel: tf.tensor2d(predKernelData, [256, NUM_CLASSES]),
         predBias: tf.tensor1d(predBiasData),
         headDenseKernelArr: hdKernelData,
         headDenseBiasArr: hdBiasData,
@@ -351,8 +377,10 @@ export async function loadResNet50Model(): Promise<ResNet50ModelWeights> {
         predBiasArr: predBiasData,
         baseHeadDenseKernelArr: baseHdKernel,
         baseHeadDenseBiasArr: baseHdBias,
-        basePredKernelArr: basePredKernel,
-        basePredBiasArr: basePredBias,
+        basePredKernelArr: expandedBase.kernel,
+        basePredBiasArr: expandedBase.bias,
+        basePredKernel38Arr: basePredKernel38,
+        basePredBias38Arr: basePredBias38,
         usingFineTunedHead,
       };
     } catch (err) {
@@ -376,7 +404,7 @@ export async function reloadFineTunedHead(): Promise<boolean> {
 
   weights.headDenseKernel = tf.tensor2d(ft.hdKernel, [2048, 256]);
   weights.headDenseBias = tf.tensor1d(ft.hdBias);
-  weights.predKernel = tf.tensor2d(ft.predKernel, [256, 38]);
+  weights.predKernel = tf.tensor2d(ft.predKernel, [256, NUM_CLASSES]);
   weights.predBias = tf.tensor1d(ft.predBias);
   weights.headDenseKernelArr = ft.hdKernel;
   weights.headDenseBiasArr = ft.hdBias;
@@ -706,70 +734,72 @@ export async function analyzeLeafWithResNet50(
     await preprocessFiveViewsToTensor(imageBuffer);
 
   try {
-    const { conv4Data, conv5Data, headPreRelu, probsData } = tf.tidy(() => {
-      let x = tf.pad(tensorBatch, [
-        [0, 0],
-        [3, 3],
-        [3, 3],
-        [0, 0],
-      ]) as tf.Tensor4D;
-      x = applyConvBn(x, weights.stemConv, weights.stemBn, [2, 2], 'valid', true);
-      x = tf.pad(x, [
-        [0, 0],
-        [1, 1],
-        [1, 1],
-        [0, 0],
-      ]) as tf.Tensor4D;
-      x = tf.maxPool(x, [3, 3], [2, 2], 'valid') as tf.Tensor4D;
+    const { conv4Data, conv5Data, headPreRelu, probsData, logitsData } =
+      tf.tidy(() => {
+        let x = tf.pad(tensorBatch, [
+          [0, 0],
+          [3, 3],
+          [3, 3],
+          [0, 0],
+        ]) as tf.Tensor4D;
+        x = applyConvBn(x, weights.stemConv, weights.stemBn, [2, 2], 'valid', true);
+        x = tf.pad(x, [
+          [0, 0],
+          [1, 1],
+          [1, 1],
+          [0, 0],
+        ]) as tf.Tensor4D;
+        x = tf.maxPool(x, [3, 3], [2, 2], 'valid') as tf.Tensor4D;
 
-      const stageStrides = [1, 2, 2, 2];
-      let conv4Out: tf.Tensor4D | null = null;
-      for (let s = 0; s < weights.stages.length; s++) {
-        const blocks = weights.stages[s];
-        for (let b = 0; b < blocks.length; b++) {
-          x = runBottleneckBlock(x, blocks[b], b === 0 ? stageStrides[s] : 1);
+        const stageStrides = [1, 2, 2, 2];
+        let conv4Out: tf.Tensor4D | null = null;
+        for (let s = 0; s < weights.stages.length; s++) {
+          const blocks = weights.stages[s];
+          for (let b = 0; b < blocks.length; b++) {
+            x = runBottleneckBlock(x, blocks[b], b === 0 ? stageStrides[s] : 1);
+          }
+          if (s === 2) {
+            conv4Out = x; // conv4_block6_out: [5, 14, 14, 1024]
+          }
         }
-        if (s === 2) {
-          conv4Out = x; // conv4_block6_out: [5, 14, 14, 1024]
-        }
-      }
 
-      const conv5Out = x; // conv5_block3_out: [5, 7, 7, 2048]
-      const gap = tf.mean(conv5Out, [1, 2]) as tf.Tensor2D; // [5, 2048]
-      const hdPre = tf.add(
-        tf.matMul(gap, weights.headDenseKernel),
-        weights.headDenseBias
-      ) as tf.Tensor2D; // [5, 256]
-      const hdRelu = tf.relu(hdPre) as tf.Tensor2D;
-      const logits = tf.add(
-        tf.matMul(hdRelu, weights.predKernel),
-        weights.predBias
-      ) as tf.Tensor2D; // [5, 38]
+        const conv5Out = x; // conv5_block3_out: [5, 7, 7, 2048]
+        const gap = tf.mean(conv5Out, [1, 2]) as tf.Tensor2D; // [5, 2048]
+        const hdPre = tf.add(
+          tf.matMul(gap, weights.headDenseKernel),
+          weights.headDenseBias
+        ) as tf.Tensor2D; // [5, 256]
+        const hdRelu = tf.relu(hdPre) as tf.Tensor2D;
+        const logits = tf.add(
+          tf.matMul(hdRelu, weights.predKernel),
+          weights.predBias
+        ) as tf.Tensor2D; // [5, NUM_CLASSES]
 
-      // 5-view weighted TTA ensemble with temperature scaling (T = 0.92)
-      const viewWeights = tf.tensor2d([
-        hasHeavyBackground
-          ? [0.14, 0.20, 0.14, 0.32, 0.20]
-          : [0.20, 0.25, 0.15, 0.25, 0.15],
-      ]); // [1, 5]
-      const ensembleLogits = tf.div(
-        tf.matMul(viewWeights, logits),
-        tf.scalar(0.92)
-      ) as tf.Tensor2D;
-      const probs = tf.softmax(ensembleLogits) as tf.Tensor2D;
+        // 5-view weighted TTA ensemble with calibrated temperature scaling (T = 1.05)
+        const viewWeights = tf.tensor2d([
+          hasHeavyBackground
+            ? [0.14, 0.20, 0.14, 0.32, 0.20]
+            : [0.20, 0.25, 0.15, 0.25, 0.15],
+        ]); // [1, 5]
+        const ensembleLogits = tf.div(
+          tf.matMul(viewWeights, logits),
+          tf.scalar(1.05)
+        ) as tf.Tensor2D;
+        const probs = tf.softmax(ensembleLogits) as tf.Tensor2D;
 
-      // View 0 conv4 & conv5 preserve 1:1 spatial alignment with the original canvas
-      const conv4View0 = tf.slice(conv4Out!, [0, 0, 0, 0], [1, 14, 14, 1024]);
-      const conv5View0 = tf.slice(conv5Out, [0, 0, 0, 0], [1, 7, 7, 2048]);
-      const hdPreView0 = tf.slice(hdPre, [0, 0], [1, 256]);
+        // View 0 conv4 & conv5 preserve 1:1 spatial alignment with the original canvas
+        const conv4View0 = tf.slice(conv4Out!, [0, 0, 0, 0], [1, 14, 14, 1024]);
+        const conv5View0 = tf.slice(conv5Out, [0, 0, 0, 0], [1, 7, 7, 2048]);
+        const hdPreView0 = tf.slice(hdPre, [0, 0], [1, 256]);
 
-      return {
-        conv4Data: conv4View0.dataSync() as Float32Array,
-        conv5Data: conv5View0.dataSync() as Float32Array,
-        headPreRelu: hdPreView0.dataSync() as Float32Array,
-        probsData: probs.dataSync() as Float32Array,
-      };
-    });
+        return {
+          conv4Data: conv4View0.dataSync() as Float32Array,
+          conv5Data: conv5View0.dataSync() as Float32Array,
+          headPreRelu: hdPreView0.dataSync() as Float32Array,
+          probsData: probs.dataSync() as Float32Array,
+          logitsData: logits.dataSync() as Float32Array,
+        };
+      });
 
     const indexed = Array.from({ length: NUM_CLASSES }, (_, i) => ({
       index: i,
@@ -781,6 +811,30 @@ export async function analyzeLeafWithResNet50(
     const best = indexed[0];
     const canonical =
       PLANT_VILLAGE_CLASS_MAP[best.classId] ?? PLANT_VILLAGE_CLASSES[0];
+
+    // Check 5-view TTA consensus across crops + normalized Shannon entropy
+    let viewCropMatches = 0;
+    for (let v = 0; v < 5; v++) {
+      let bestVIdx = 0;
+      let bestVLogit = -Infinity;
+      const off = v * NUM_CLASSES;
+      for (let c = 0; c < NUM_CLASSES; c++) {
+        if (logitsData[off + c] > bestVLogit) {
+          bestVLogit = logitsData[off + c];
+          bestVIdx = c;
+        }
+      }
+      if (PLANT_VILLAGE_CLASSES[bestVIdx]?.crop === canonical.crop) {
+        viewCropMatches++;
+      }
+    }
+    let entropy = 0;
+    for (let c = 0; c < NUM_CLASSES; c++) {
+      const p = probsData[c];
+      if (p > 1e-8) entropy -= p * Math.log(p);
+    }
+    const normEntropy = entropy / Math.log(NUM_CLASSES);
+    const hasLowConsensus = viewCropMatches <= 2 || normEntropy > 0.55;
 
     const {
       gradCamGrid,
@@ -806,13 +860,15 @@ export async function analyzeLeafWithResNet50(
     const visualObservations: string[] = canonical.isHealthy
       ? [
           canonical.visualSignature,
-          `5-view ResNet50 TTA ensemble confirmed healthy lamina at ${(best.probability * 100).toFixed(2)}% confidence with diffuse conv4+conv5 activations.`,
+          `5-view ResNet50 TTA ensemble confirmed healthy lamina at ${(best.probability * 100).toFixed(2)}% confidence (${viewCropMatches}/5 views aligned) with diffuse conv4+conv5 activations.`,
           `Runner-up class (${secondInfo ? `${secondInfo.crop} — ${secondInfo.condition}` : second.classId}) scored ${(second.probability * 100).toFixed(3)}%.`,
         ]
       : [
           canonical.visualSignature,
           `${gradCamMethod} (${gradCamGridSize}×${gradCamGridSize} grid, ${gradCamMs} ms) localized symptomatic lesions across ~${leafCoverageEstimate}% of the leaf surface.`,
-          `5-view ResNet50 TTA top-1 confidence ${(best.probability * 100).toFixed(2)}% vs runner-up ${secondInfo ? `${secondInfo.crop} — ${secondInfo.condition}` : second.classId} (${(second.probability * 100).toFixed(3)}%).`,
+          hasLowConsensus
+            ? `Moderate cross-species TTA disagreement (${viewCropMatches}/5 views agreed on ${canonical.crop}); runner-up ${secondInfo ? `${secondInfo.crop} — ${secondInfo.condition}` : second.classId} (${(second.probability * 100).toFixed(3)}%) should also be reviewed if this species is outside the 15 supported plants.`
+            : `5-view ResNet50 TTA top-1 confidence ${(best.probability * 100).toFixed(2)}% (${viewCropMatches}/5 views aligned) vs runner-up ${secondInfo ? `${secondInfo.crop} — ${secondInfo.condition}` : second.classId} (${(second.probability * 100).toFixed(3)}%).`,
         ];
 
     return {

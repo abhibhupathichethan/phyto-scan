@@ -140,7 +140,7 @@ ${gridRows}
 
 ---
 
-## Top Matching Classes (38-Class Model)
+## Top Matching Classes (40-Class Model)
 
 | Rank | Crop | Condition | Probability |
 | :---: | :--- | :--- | :---: |
@@ -426,7 +426,7 @@ ${topMatches
 
           <section className="print-break-avoid">
             <h3 className="text-base font-semibold text-slate-950 mb-3">
-              4. Top Candidate Classifications (38-Class Model)
+              4. Top Candidate Classifications (40-Class Model)
             </h3>
             <div className="overflow-x-auto border border-slate-200 rounded-md">
               <table className="w-full text-left border-collapse text-xs">

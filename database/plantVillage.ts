@@ -468,6 +468,30 @@ export const PLANT_VILLAGE_CLASSES: PlantVillageClassInfo[] = [
     visualSignature: 'Vibrant compound leaflets with uniform deep-green pigmentation',
     agronomicGuidance: 'Maintain consistent soil moisture, staking, and lower-sucker airflow management.',
   },
+  {
+    id: 'Beech___Beech_leaf_disease',
+    index: 38,
+    crop: 'Beech',
+    condition: 'Beech Leaf Disease',
+    readableDescription: 'Beech plant affected by Beech leaf disease',
+    pathogen: 'Litylenchus crenatae subsp. mccannii (Foliar Nematode)',
+    isHealthy: false,
+    datasetImages: 1400,
+    visualSignature: 'Darkened leathery interveinal banding transitioning to bright yellow chlorosis and brown necrotic strips between parallel lateral veins',
+    agronomicGuidance: 'Report suspected trees to local forestry extension, avoid moving untreated beech nursery stock, prune heavily symptomatic lower shoots, and reduce drought stress with root-zone mulching.',
+  },
+  {
+    id: 'Beech___healthy',
+    index: 39,
+    crop: 'Beech',
+    condition: 'Healthy',
+    readableDescription: 'Beech plant — healthy and disease-free',
+    pathogen: 'None',
+    isHealthy: true,
+    datasetImages: 800,
+    visualSignature: 'Elliptical serrated green lamina with crisp parallel lateral veins and no interveinal darkening or chlorotic banding',
+    agronomicGuidance: 'No disease intervention required; scout emerging spring buds annually for early interveinal banding.',
+  },
 ];
 
 export const PLANT_VILLAGE_CLASS_MAP: Record<string, PlantVillageClassInfo> =

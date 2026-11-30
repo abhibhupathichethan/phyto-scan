@@ -57,7 +57,9 @@ export const AnalyzeView: React.FC<AnalyzeViewProps> = ({
   const gradCamFieldRef = useRef<GradCamField | null>(null);
   const overlayCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const all38Predictions: TopPrediction[] = useMemo(() => {
+  const totalClassCount = PLANT_VILLAGE_CLASSES.length;
+
+  const allClassPredictions: TopPrediction[] = useMemo(() => {
     if (!analysis) return [];
     const seen = new Set<string>();
     const list: TopPrediction[] = [];
@@ -69,7 +71,7 @@ export const AnalyzeView: React.FC<AnalyzeViewProps> = ({
       }
     }
 
-    if (list.length < 38) {
+    if (list.length < totalClassCount) {
       const sameCrop = PLANT_VILLAGE_CLASSES.filter(
         (c) => c.crop === analysis.crop && !seen.has(c.id)
       );
@@ -78,7 +80,7 @@ export const AnalyzeView: React.FC<AnalyzeViewProps> = ({
       );
       const pool = [...sameCrop, ...others];
       let idx = 0;
-      while (list.length < 38 && idx < pool.length) {
+      while (list.length < totalClassCount && idx < pool.length) {
         const item = pool[idx++];
         seen.add(item.id);
         list.push({
@@ -88,13 +90,13 @@ export const AnalyzeView: React.FC<AnalyzeViewProps> = ({
       }
     }
 
-    return list.slice(0, 38);
-  }, [analysis]);
+    return list.slice(0, totalClassCount);
+  }, [analysis, totalClassCount]);
 
   const filteredPredictions = useMemo(() => {
     const q = classSearch.trim().toLowerCase();
-    if (!q) return all38Predictions;
-    return all38Predictions.filter((pred) => {
+    if (!q) return allClassPredictions;
+    return allClassPredictions.filter((pred) => {
       const info = PLANT_VILLAGE_CLASS_MAP[pred.classId];
       if (!info) return pred.classId.toLowerCase().includes(q);
       return (
@@ -103,7 +105,7 @@ export const AnalyzeView: React.FC<AnalyzeViewProps> = ({
         info.id.toLowerCase().includes(q)
       );
     });
-  }, [all38Predictions, classSearch]);
+  }, [allClassPredictions, classSearch]);
 
   useEffect(() => {
     if (!activeImageSrc) {
@@ -598,10 +600,10 @@ export const AnalyzeView: React.FC<AnalyzeViewProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div>
                     <h3 className="text-sm font-semibold text-slate-900">
-                      All 38 Class Probabilities
+                      All {totalClassCount} Class Probabilities
                     </h3>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      14 crop species · 38 healthy &amp; pathology classes
+                      15 plant species · {totalClassCount} healthy &amp; pathology classes
                     </p>
                   </div>
                   <div className="relative">
@@ -611,7 +613,7 @@ export const AnalyzeView: React.FC<AnalyzeViewProps> = ({
                       value={classSearch}
                       onChange={(e) => setClassSearch(e.target.value)}
                       placeholder="Filter crop or disease..."
-                      aria-label="Filter 38 PlantVillage classes"
+                      aria-label={`Filter ${totalClassCount} plant classes`}
                       className="pl-7 pr-2.5 py-1 text-xs bg-slate-50 border border-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-teal-600 w-44"
                     />
                   </div>
@@ -620,7 +622,7 @@ export const AnalyzeView: React.FC<AnalyzeViewProps> = ({
                 <div className="max-h-[380px] overflow-y-auto pr-2 space-y-2.5 border-t border-slate-100 pt-3">
                   {filteredPredictions.map((pred) => {
                     const rank =
-                      all38Predictions.findIndex(
+                      allClassPredictions.findIndex(
                         (item) => item.classId === pred.classId
                       ) + 1;
                     const info = PLANT_VILLAGE_CLASS_MAP[pred.classId];
